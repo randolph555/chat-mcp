@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "command_tools": {
+      "url": "http://localhost:8002/sse",
+      "description": "命令执行和文件操作"
+    },
+    "macos_tools": {
+      "url": "http://localhost:8003/sse",
+      "description": "macOS系统增强工具：消息发送、截图、热榜抓取等"
+    }
+  }
+}

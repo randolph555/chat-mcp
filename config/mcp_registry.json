@@ -1,0 +1,32 @@
+{
+  "command_tools_0": {
+    "name": "command_tools",
+    "transport": "sse",
+    "description": "命令执行和文件操作",
+    "endpoint": "http://localhost:8002/sse"
+  },
+  "macos_tools_1": {
+    "name": "macos_tools",
+    "transport": "sse",
+    "description": "macOS系统增强工具",
+    "endpoint": "http://localhost:8003/sse"
+  },
+  "context7_4": {
+    "name": "context7",
+    "transport": "stdio",
+    "description": "context7 MCP Server",
+    "command": "npx",
+    "args": [
+      "-y",
+      "@upstash/context7-mcp",
+      "--api-key",
+      "ctx7sk-d59987a2-6f63-4ec7-89b5-e760176208bb"
+    ]
+  },
+  "llm_config_3": {
+    "name": "llm_config",
+    "transport": "sse",
+    "description": "LLM配置管理工具",
+    "endpoint": "http://localhost:8004/sse"
+  }
+}

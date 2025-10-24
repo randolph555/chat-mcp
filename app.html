@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Assistant</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Markdown 渲染 -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- 代码高亮 - 多语言支持 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <!-- 常见语言支持 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/typescript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/json.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/yaml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/markdown.min.js"></script>
+    <style>
+        /* 代码块容器 */
+        .code-block-wrapper {
+            position: relative;
+            margin: 12px 0;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #e5e7eb;
+        }
+        
+        /* 代码块头部 */
+        .code-block-header {
+            background: #f3f4f6;
+            padding: 8px 12px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .code-language {
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 500;
+        }
+        
+        /* 代码块主体 */
+        .message-content pre {
+            background: #282c34 !important;
+            margin: 0 !important;
+            padding: 16px !important;
+            overflow-x: auto;
+            font-family: 'SF Mono', 'Monaco', 'Menlo', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
+        }
+        
+        .message-content pre code {
+            background: transparent !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            color: #abb2bf !important;
+            display: block;
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
+            font-family: 'SF Mono', 'Monaco', 'Menlo', 'Courier New', monospace;
+        }
+        
+        /* 行内代码 */
+        .message-content code {
+            background: #f3f4f6;
+            color: #dc2626;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'SF Mono', 'Monaco', 'Menlo', 'Courier New', monospace;
+            font-size: 0.875em;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .message.user .message-content code {
+            background: rgba(255, 255, 255, 0.25);
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        /* 段落和列表 */
+        .message-content p {
+            margin: 0.75em 0;
+            line-height: 1.6;
+        }
+        
+        .message-content p:first-child {
+            margin-top: 0;
+        }
+        
+        .message-content p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .message-content ul, .message-content ol {
+            margin: 0.75em 0;
+            padding-left: 1.5em;
+        }
+        
+        .message-content li {
+            margin: 0.25em 0;
+        }
+        
+        /* 标题 */
+        .message-content h1, .message-content h2, .message-content h3 {
+            margin: 1em 0 0.5em;
+            font-weight: 600;
+        }
+        
+        .message-content h1 { font-size: 1.5em; }
+        .message-content h2 { font-size: 1.3em; }
+        .message-content h3 { font-size: 1.1em; }
+        
+        /* 引用 */
+        .message-content blockquote {
+            border-left: 3px solid #06b6d4;
+            padding-left: 12px;
+            margin: 0.75em 0;
+            color: #6b7280;
+        }
+        
+        /* 代码块复制按钮 */
+        .code-copy-btn {
+            background: #3b82f6;
+            border: none;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        
+        .code-copy-btn:hover {
+            background: #2563eb;
+        }
+        
+        .code-copy-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* Highlight.js 样式覆盖 - Atom One Dark 主题 */
+        .hljs {
+            background: #282c34 !important;
+            color: #abb2bf !important;
+            display: block !important;
+            overflow-x: auto !important;
+        }
+        
+        /* 关键字 - 紫色 */
+        .hljs-keyword,
+        .hljs-selector-tag,
+        .hljs-literal,
+        .hljs-section,
+        .hljs-link {
+            color: #c678dd !important;
+            font-weight: normal !important;
+        }
+        
+        /* 内置函数 - 黄色 */
+        .hljs-built_in,
+        .hljs-type {
+            color: #e6c07b !important;
+        }
+        
+        /* 字符串 - 绿色 */
+        .hljs-string,
+        .hljs-meta-string,
+        .hljs-regexp,
+        .hljs-template-tag,
+        .hljs-template-variable {
+            color: #98c379 !important;
+        }
+        
+        /* 数字 - 橙色 */
+        .hljs-number,
+        .hljs-meta {
+            color: #d19a66 !important;
+        }
+        
+        /* 注释 - 灰色斜体 */
+        .hljs-comment,
+        .hljs-quote {
+            color: #5c6370 !important;
+            font-style: italic !important;
+        }
+        
+        /* 函数名 - 蓝色 */
+        .hljs-function,
+        .hljs-title,
+        .hljs-class .hljs-title,
+        .hljs-title.class_,
+        .hljs-title.function_ {
+            color: #61afef !important;
+        }
+        
+        /* 参数 - 橙红色 */
+        .hljs-params,
+        .hljs-attr,
+        .hljs-attribute,
+        .hljs-variable {
+            color: #e06c75 !important;
+        }
+        
+        /* 标签 - 红色 */
+        .hljs-tag,
+        .hljs-name,
+        .hljs-selector-id,
+        .hljs-selector-class {
+            color: #e06c75 !important;
+        }
+        
+        /* 符号 - 浅色 */
+        .hljs-symbol,
+        .hljs-bullet,
+        .hljs-subst,
+        .hljs-meta {
+            color: #61afef !important;
+        }
+        
+        /* 删除线 */
+        .hljs-deletion {
+            color: #e06c75 !important;
+        }
+        
+        /* 添加 */
+        .hljs-addition {
+            color: #98c379 !important;
+        }
+        
+        /* 强调 */
+        .hljs-emphasis {
+            font-style: italic !important;
+        }
+        
+        .hljs-strong {
+            font-weight: bold !important;
+        }
+        /* Toast 通知 */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            max-width: 500px;
+            padding: 16px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .toast.fade-out {
+            animation: fadeOut 0.3s ease-out forwards;
+        }
+        
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: translateX(400px);
+            }
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden bg-white">
+    <div id="app" class="h-full flex">
+        <!-- Toast 通知 -->
+        <div v-if="toastMessage" 
+             :class="['toast', toastClass]"
+             class="flex items-center gap-3">
+            <div class="text-xl">{{ toastIcon }}</div>
+            <div class="flex-1">
+                <div class="font-semibold">{{ toastTitle }}</div>
+                <div class="text-sm opacity-90">{{ toastMessage }}</div>
+            </div>
+            <button @click="hideToast" class="text-current opacity-70 hover:opacity-100">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <!-- 侧边栏 -->
+        <div class="w-80 border-r border-gray-200 flex flex-col bg-gray-50">
+            <!-- 头部 -->
+            <div class="p-4 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-900">MCP Assistant</h2>
+                <div class="mt-2 text-xs text-gray-500 flex items-center gap-2">
+                    <span class="inline-block w-2 h-2 rounded-full" :class="connected ? 'bg-green-500' : 'bg-red-500'"></span>
+                    <span>{{ connected ? '已连接' : '未连接' }}</span>
+                </div>
+            </div>
+
+            <!-- 标签页 -->
+            <div class="flex border-b border-gray-200 bg-white">
+                <button @click="activeTab = 'tools'" 
+                        :class="activeTab === 'tools' ? 'border-b-2 border-cyan-500 text-cyan-600' : 'text-gray-500'"
+                        class="flex-1 px-4 py-2 text-sm font-medium">
+                    工具
+                </button>
+                <button @click="activeTab = 'llm'" 
+                        :class="activeTab === 'llm' ? 'border-b-2 border-cyan-500 text-cyan-600' : 'text-gray-500'"
+                        class="flex-1 px-4 py-2 text-sm font-medium">
+                    LLM
+                </button>
+                <button @click="activeTab = 'config'" 
+                        :class="activeTab === 'config' ? 'border-b-2 border-cyan-500 text-cyan-600' : 'text-gray-500'"
+                        class="flex-1 px-4 py-2 text-sm font-medium">
+                    MCP
+                </button>
+            </div>
+
+            <!-- 内容区 -->
+            <div class="flex-1 overflow-y-auto p-4">
+                <!-- 工具标签页 -->
+                <div v-show="activeTab === 'tools'">
+                    <div class="mb-3 flex gap-2">
+                        <button @click="refreshServices" class="flex-1 px-3 py-1.5 text-xs bg-white border border-gray-300 rounded hover:bg-gray-50">
+                            🔄 刷新
+                        </button>
+                        <button @click="expandAll" class="px-3 py-1.5 text-xs bg-white border border-gray-300 rounded hover:bg-gray-50">
+                            展开
+                        </button>
+                        <button @click="selectAllTools" class="px-3 py-1.5 text-xs bg-white border border-gray-300 rounded hover:bg-gray-50">
+                            全选
+                        </button>
+                        <button @click="clearSelectedTools" class="px-3 py-1.5 text-xs bg-white border border-gray-300 rounded hover:bg-gray-50">
+                            清空
+                        </button>
+                    </div>
+
+                    <!-- 服务列表 -->
+                    <div v-if="services.length === 0" class="text-center py-12 text-gray-400 text-sm">
+                        <div class="text-2xl mb-2">🔧</div>
+                        <div>暂无服务</div>
+                        <div class="text-xs mt-1">前往"配置"添加</div>
+                    </div>
+
+                    <div v-for="service in services" :key="service.id" class="mb-4">
+                        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
+                            <!-- 服务头部 -->
+                            <div class="px-4 py-3 hover:bg-gray-50">
+                                <!-- 第一行：服务名称和状态 -->
+                                <div class="flex items-center gap-3 mb-2 cursor-pointer" @click="toggleService(service.id)">
+                                    <span class="text-sm text-gray-400 w-4">
+                                        {{ expandedServices.has(service.id) ? '▼' : '▶' }}
+                                    </span>
+                                    <span class="text-base font-semibold text-gray-900 flex-1">
+                                        {{ service.name }}
+                                    </span>
+                                    <span class="text-xs px-2.5 py-1 rounded-full whitespace-nowrap font-medium" 
+                                          :class="service.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'">
+                                        {{ service.status === 'active' ? '● 在线' : '● 离线' }}
+                                    </span>
+                                </div>
+                                
+                                <!-- 第二行：服务描述和操作按钮 -->
+                                <div class="flex items-center justify-between ml-7">
+                                    <div class="text-xs text-gray-500 flex-1 mr-4">
+                                        {{ service.description || '暂无描述' }} · {{ service.tools?.length || 0 }} 个工具
+                                    </div>
+                                    
+                                    <!-- 操作按钮组 -->
+                                    <div class="flex items-center gap-2 flex-shrink-0">
+                                        <button @click.stop="toggleServiceTools(service.id)"
+                                                class="text-xs px-3 py-1.5 rounded border whitespace-nowrap transition-all font-medium"
+                                                :class="isServiceFullySelected(service.id) 
+                                                    ? 'bg-cyan-500 text-white border-cyan-500 hover:bg-cyan-600 shadow-sm' 
+                                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'"
+                                                :title="isServiceFullySelected(service.id) ? '取消全选' : '全选此服务'">
+                                            {{ isServiceFullySelected(service.id) ? '✓ 全选' : '全选' }}
+                                        </button>
+                                        <button @click.stop="deleteService(service.id, service.name)"
+                                                class="text-xs px-3 py-1.5 text-red-600 hover:bg-red-50 rounded border border-red-200 hover:border-red-400 whitespace-nowrap transition-all font-medium"
+                                                title="删除此服务">
+                                            🗑️ 删除
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 工具列表 -->
+                            <div v-show="expandedServices.has(service.id)" class="px-3 pb-2 space-y-1">
+                                <div class="text-xs text-gray-500 mb-2">{{ service.description || '无描述' }} · {{ service.tools?.length || 0 }} 个工具</div>
+                                <div v-for="tool in service.tools" :key="tool.name"
+                                     @click="toggleTool(service.id, tool.name)"
+                                     class="px-2 py-1.5 text-xs rounded cursor-pointer flex items-center gap-2"
+                                     :class="selectedTools.has(service.id + ':' + tool.name) ? 'bg-cyan-50 border border-cyan-200' : 'bg-gray-50 border border-gray-200 hover:border-gray-300'">
+                                    <input type="checkbox" 
+                                           :checked="selectedTools.has(service.id + ':' + tool.name)"
+                                           @click.stop
+                                           class="rounded text-cyan-500">
+                                    <span class="flex-1 text-gray-700">{{ tool.name }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LLM 配置标签页 -->
+                <div v-show="activeTab === 'llm'" class="space-y-4">
+                    <!-- 当前激活的模型 -->
+                    <div v-if="activeLLM" class="bg-cyan-50 border border-cyan-200 rounded-lg p-3">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="text-xs font-medium text-cyan-700">✓ 当前模型</div>
+                            <div class="text-xs px-2 py-1 bg-cyan-500 text-white rounded-full">激活中</div>
+                        </div>
+                        <div class="text-sm font-semibold text-gray-900">{{ activeLLM.name }}</div>
+                        <div class="text-xs text-gray-600 mt-1">
+                            {{ activeLLM.provider }} · {{ activeLLM.model }}
+                        </div>
+                    </div>
+
+                    <!-- 添加新配置按钮 -->
+                    <button @click="showAddLLMForm" class="w-full px-4 py-2.5 bg-cyan-500 text-white text-sm rounded-lg hover:bg-cyan-600 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        添加 LLM 配置
+                    </button>
+
+                    <!-- 添加/编辑表单 -->
+                    <div v-if="showLLMForm" class="bg-white border-2 border-cyan-500 rounded-lg p-4 space-y-3 shadow-lg">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-base font-bold text-gray-900">
+                                {{ editingLLM ? '✏️ 编辑配置' : '➕ 添加新配置' }}
+                            </h3>
+                            <button @click="cancelLLMForm" class="text-gray-400 hover:text-red-500 transition-colors">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- 表单内消息提示 -->
+                        <div v-if="llmMessage" :class="llmMessageClass" class="p-3 rounded-lg text-sm animate-pulse">
+                            {{ llmMessage }}
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">配置名称 *</label>
+                            <input v-model="llmForm.name" 
+                                   type="text" 
+                                   placeholder="例如：GPT-4、Claude 3.5、通义千问" 
+                                   ref="nameInput"
+                                   class="w-full p-3 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all">
+                            <div class="text-xs text-gray-500 mt-1">💡 给配置起个好记的名字，会自动生成唯一标识</div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">厂商 *</label>
+                                <select v-model="llmForm.provider" 
+                                        @change="onProviderChange"
+                                        class="w-full p-3 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all">
+                                    <option value="openai">🤖 OpenAI / 兼容</option>
+                                    <option value="anthropic">🧠 Anthropic (Claude)</option>
+                                    <option value="google">✨ Google (Gemini)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">模型 *</label>
+                                <input v-model="llmForm.model" 
+                                       type="text" 
+                                       :placeholder="getModelPlaceholder(llmForm.provider)"
+                                       class="w-full p-3 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">API Key *</label>
+                            <input v-model="llmForm.api_key" 
+                                   type="password" 
+                                   placeholder="sk-..." 
+                                   class="w-full p-3 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 font-mono transition-all">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Base URL <span class="text-gray-400 font-normal">(可选)</span></label>
+                            <input v-model="llmForm.base_url" 
+                                   type="text" 
+                                   :placeholder="getBaseURLPlaceholder(llmForm.provider)"
+                                   class="w-full p-3 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all">
+                        </div>
+
+                        <!-- 高级选项 -->
+                        <details class="group">
+                            <summary class="cursor-pointer text-sm font-semibold text-gray-700 hover:text-cyan-600 transition-colors select-none">
+                                ⚙️ 高级选项 <span class="text-xs text-gray-400">(可选)</span>
+                            </summary>
+                            <div class="grid grid-cols-2 gap-3 mt-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Temperature</label>
+                                    <input v-model.number="llmForm.temperature" 
+                                           type="number" 
+                                           step="0.1" 
+                                           min="0" 
+                                           max="2"
+                                           class="w-full p-2 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Max Tokens</label>
+                                    <input v-model.number="llmForm.max_tokens" 
+                                           type="number" 
+                                           placeholder="留空=默认"
+                                           class="w-full p-2 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500">
+                                </div>
+                            </div>
+                        </details>
+
+                        <div class="flex gap-3 pt-3 border-t-2 border-gray-100">
+                            <button @click="testLLMConfig" 
+                                    :disabled="testingLLM || !llmForm.api_key"
+                                    class="flex-1 px-4 py-3 bg-blue-500 text-white text-sm font-semibold rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
+                                <svg v-if="testingLLM" class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <span>{{ testingLLM ? '测试中...' : '🔍 测试连接' }}</span>
+                            </button>
+                            <button @click="saveLLMConfig"
+                                    :disabled="!canSave"
+                                    class="flex-1 px-4 py-3 bg-green-500 text-white text-sm font-semibold rounded-lg hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+                                💾 保存配置
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 配置列表 -->
+                    <div class="space-y-2">
+                        <div class="text-xs font-medium text-gray-500 mb-2">已有配置 ({{ llmConfigs.length }})</div>
+                        
+                        <div v-if="llmConfigs.length === 0" class="text-center py-12 text-gray-400 text-sm">
+                            <div class="text-2xl mb-2">🤖</div>
+                            <div>暂无 LLM 配置</div>
+                            <div class="text-xs mt-1">点击上方按钮添加</div>
+                        </div>
+
+                        <div v-for="config in llmConfigs" :key="config.id"
+                             class="bg-white border rounded-lg p-3 hover:shadow-sm transition-shadow"
+                             :class="config.is_active ? 'border-cyan-500 bg-cyan-50' : 'border-gray-200'">
+                            <div class="flex items-start justify-between mb-2">
+                                <div class="flex-1">
+                                    <div class="flex items-center gap-2">
+                                        <div class="text-sm font-semibold text-gray-900">{{ config.name }}</div>
+                                        <div v-if="config.is_active" class="text-xs px-2 py-0.5 bg-cyan-500 text-white rounded-full">激活</div>
+                                    </div>
+                                    <div class="text-xs text-gray-600 mt-1">
+                                        {{ getProviderName(config.provider) }} · {{ config.model }}
+                                    </div>
+                                    <div class="text-xs text-gray-500 mt-1 font-mono">
+                                        {{ config.api_key }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 mt-3">
+                                <button v-if="!config.is_active" @click="activateLLM(config.id)"
+                                        class="px-3 py-1.5 text-xs bg-cyan-500 text-white rounded hover:bg-cyan-600 font-medium">
+                                    ✓ 激活
+                                </button>
+                                <button @click="testConfigFromList(config)"
+                                        class="px-3 py-1.5 text-xs border border-blue-300 text-blue-600 rounded hover:bg-blue-50 font-medium">
+                                    🔍 测试
+                                </button>
+                                <button @click="editLLM(config)"
+                                        class="px-3 py-1.5 text-xs border border-gray-300 text-gray-700 rounded hover:bg-gray-50 font-medium">
+                                    ✏️ 编辑
+                                </button>
+                                <button @click="deleteLLM(config.id, config.name)"
+                                        class="px-3 py-1.5 text-xs border border-red-200 text-red-600 rounded hover:bg-red-50 font-medium">
+                                    🗑️删除
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MCP 配置标签页 -->
+                <div v-show="activeTab === 'config'" class="space-y-4">
+                    <div v-if="configMessage" :class="configMessageClass" class="p-3 rounded text-xs">
+                        {{ configMessage }}
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-2">批量导入（JSON）</label>
+                        <textarea v-model="configInput" 
+                                  class="w-full h-40 p-2 text-xs font-mono border border-gray-300 rounded focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+                                  placeholder='{"mcpServers": {"my-service": {"url": "http://localhost:8002/sse"}}}'></textarea>
+                        <div class="text-xs text-gray-500 mt-1">支持标准 MCP 配置格式</div>
+                    </div>
+                    <button @click="importConfig" class="w-full px-4 py-2 bg-cyan-500 text-white text-sm rounded hover:bg-cyan-600">
+                        导入配置
+                    </button>
+
+                    <hr class="border-gray-200">
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-2">单个注册</label>
+                        <input v-model="singleName" type="text" placeholder="服务名称" 
+                               class="w-full p-2 text-sm border border-gray-300 rounded mb-2 focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
+                        <input v-model="singleUrl" type="text" placeholder="服务URL" 
+                               class="w-full p-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
+                    </div>
+                    <button @click="registerSingle" class="w-full px-4 py-2 bg-cyan-500 text-white text-sm rounded hover:bg-cyan-600">
+                        注册服务
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主聊天区域 -->
+        <div class="flex-1 flex flex-col bg-white">
+            <!-- 顶部栏 -->
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                <div>
+                    <h1 class="text-xl font-semibold text-gray-900">对话</h1>
+                    <div class="text-xs text-gray-500 mt-1">
+                        {{ selectedTools.size }} 个工具 · {{ messages.length }} 条消息
+                    </div>
+                </div>
+                <button @click="newChat" class="px-4 py-2 bg-cyan-500 text-white text-sm rounded hover:bg-cyan-600">
+                    ➕ 新对话
+                </button>
+            </div>
+
+            <!-- 系统提示词 -->
+            <div class="px-6 py-3 border-b border-gray-200 bg-gray-50">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-medium text-gray-700">系统提示词</label>
+                    <div class="flex gap-2">
+                        <button @click="setPrompt('assistant')" class="text-xs px-2 py-1 border border-gray-300 rounded hover:bg-white">助手</button>
+                        <button @click="setPrompt('expert')" class="text-xs px-2 py-1 border border-gray-300 rounded hover:bg-white">专家</button>
+                        <button @click="systemPrompt = ''" class="text-xs px-2 py-1 border border-gray-300 rounded hover:bg-white">清空</button>
+                    </div>
+                </div>
+                <textarea v-model="systemPrompt" 
+                          class="w-full p-2 text-xs border border-gray-300 rounded focus:ring-2 focus:ring-cyan-500 focus:border-transparent resize-none"
+                          rows="2"
+                          placeholder="定义 AI 的角色和行为..."></textarea>
+            </div>
+
+            <!-- 已选工具 -->
+            <div v-if="selectedTools.size > 0" class="px-6 py-2 border-b border-gray-200 bg-cyan-50">
+                <div class="text-xs text-gray-600 mb-2">已选工具</div>
+                <div class="flex flex-wrap gap-2">
+                    <div v-for="toolId in Array.from(selectedTools)" :key="toolId" 
+                         class="px-2 py-1 bg-white border border-cyan-200 rounded text-xs flex items-center gap-1">
+                        <span>{{ toolId.replace(':', '.') }}</span>
+                        <button @click="removeTool(toolId)" class="text-gray-400 hover:text-red-500 font-bold">×</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 消息列表 -->
+            <div ref="messagesContainer" class="flex-1 overflow-y-auto px-6 py-4">
+                <div v-if="messages.length === 0" class="text-center text-gray-400 text-sm py-12">
+                    <div class="text-3xl mb-3">💬</div>
+                    <div>开始对话吧</div>
+                    <div class="text-xs mt-1">左侧选择工具后发送消息</div>
+                </div>
+
+                <div v-for="(msg, idx) in messages" :key="idx" class="mb-4 group">
+                    <div class="flex items-start gap-2" :class="msg.role === 'user' ? 'justify-end' : 'justify-start'">
+                        <div class="max-w-3xl px-4 py-3 rounded-lg text-sm relative message-content"
+                             :class="{
+                                'bg-cyan-500 text-white': msg.role === 'user',
+                                'bg-gray-100 text-gray-900': msg.role === 'assistant',
+                                'bg-amber-50 text-amber-700 border border-amber-200': msg.role === 'system',
+                                'bg-blue-50 text-blue-700 border border-blue-200 text-xs': msg.role === 'tool'
+                             }">
+                            <div v-html="renderMarkdown(msg.content)" @click="handleCodeCopy($event)"></div>
+                            <span v-if="msg.typing" class="inline-block w-0.5 h-4 bg-current ml-1 animate-pulse"></span>
+                            
+                            <!-- 复制按钮 -->
+                            <button v-if="!msg.typing && msg.role !== 'system'" 
+                                    @click="copyMessage(msg.content)"
+                                    class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-black hover:bg-opacity-10"
+                                    :class="msg.role === 'user' ? 'text-white' : 'text-gray-600'"
+                                    title="复制全部">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 输入区 -->
+            <div class="px-6 py-4 border-t border-gray-200">
+                <!-- 模型选择器 -->
+                <div class="flex items-center gap-3 mb-3">
+                    <span class="text-sm text-gray-600">当前模型:</span>
+                    <select v-model="selectedModel" 
+                            @change="onModelChange"
+                            :disabled="loadingModels || !activeLLM"
+                            class="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 disabled:bg-gray-100">
+                        <option v-if="!activeLLM" value="" disabled>请先配置 LLM</option>
+                        <option v-else-if="loadingModels" value="" disabled>加载模型列表中...</option>
+                        <template v-else>
+                            <!-- 始终显示配置的默认模型 -->
+                            <option :value="activeLLM.model">{{ activeLLM.model }} (配置默认)</option>
+                            <!-- 显示从API获取的其他模型 -->
+                            <option v-for="model in availableModels" 
+                                    v-if="model !== activeLLM.model"
+                                    :key="model" 
+                                    :value="model">{{ model }}</option>
+                        </template>
+                    </select>
+                    <button @click="loadAvailableModels" 
+                            :disabled="!activeLLM || loadingModels"
+                            class="px-4 py-2 text-sm bg-gray-100 hover:bg-gray-200 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                            title="刷新可用模型列表">
+                        {{ loadingModels ? '⏳ 加载中' : '🔄 刷新' }}
+                    </button>
+                </div>
+                
+                <div class="flex gap-3">
+                    <textarea v-model="inputMessage" 
+                              ref="messageInput"
+                              @keydown.enter.exact.prevent="sendMessage"
+                              class="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent resize-none"
+                              rows="1"
+                              placeholder="输入消息... (Enter 发送，Shift+Enter 换行)"
+                              :disabled="isSending"></textarea>
+                    
+                    <!-- 发送按钮 -->
+                    <button v-if="!isSending"
+                            @click="sendMessage" 
+                            :disabled="!inputMessage.trim()"
+                            class="px-6 py-3 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+                        发送
+                    </button>
+                    
+                    <!-- 取消按钮 -->
+                    <button v-if="isSending"
+                            @click="cancelMessage"
+                            class="px-6 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                        取消
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const { createApp } = Vue;
+
+    createApp({
+        data() {
+            return {
+                API_BASE: 'http://localhost:8000',
+                connected: false,
+                activeTab: 'tools',
+                services: [],
+                expandedServices: new Set(),
+                selectedTools: new Set(),
+                selectedToolsArray: [],  // 用于显示和发送请求
+                configInput: '',
+                configMessage: '',
+                configMessageClass: '',
+                singleName: '',
+                singleUrl: '',
+                systemPrompt: '',
+                messages: [],
+                inputMessage: '',
+                isSending: false,
+                chatHistory: [],
+                currentAssistantMessage: null,
+                abortController: null,
+                // LLM 配置相关
+                llmConfigs: [],
+                activeLLM: null,
+                showLLMForm: false,
+                editingLLM: null,
+                llmForm: {
+                    id: '',
+                    name: '',
+                    provider: 'openai',
+                    model: '',
+                    api_key: '',
+                    base_url: '',
+                    temperature: 0.7,
+                    max_tokens: null
+                },
+                llmMessage: '',
+                llmMessageClass: '',
+                testingLLM: false,
+                // 模型选择
+                availableModels: [],
+                selectedModel: '',
+                loadingModels: false,
+                // Toast 通知
+                toastMessage: '',
+                toastTitle: '',
+                toastClass: '',
+                toastIcon: '',
+                toastTimer: null
+            };
+        },
+        async mounted() {
+            this.loadFromStorage();
+            this.updateSelectedToolsArray();
+            this.refreshServices();
+            await this.loadLLMConfigs();
+            
+            // 初始化选中的模型
+            if (this.activeLLM) {
+                this.selectedModel = this.activeLLM.model;
+            }
+            
+            this.checkConnection();
+            setInterval(() => this.checkConnection(), 10000);
+            
+            // 配置 marked
+            marked.setOptions({
+                highlight: function(code, lang) {
+                    if (lang && hljs.getLanguage(lang)) {
+                        try {
+                            return hljs.highlight(code, { language: lang }).value;
+                        } catch (e) {
+                            console.error('Highlight error:', e);
+                        }
+                    }
+                    return hljs.highlightAuto(code).value;
+                },
+                breaks: true,
+                gfm: true
+            });
+            
+            console.log('Highlight.js loaded, languages:', hljs.listLanguages());
+        },
+        computed: {
+            canSave() {
+                return this.llmForm.name && this.llmForm.model && this.llmForm.api_key && this.llmForm.provider;
+            }
+        },
+        watch: {
+            systemPrompt(val) {
+                localStorage.setItem('mcp_system_prompt', val);
+            },
+            messages: {
+                handler() {
+                    this.saveMessagesToStorage();
+                },
+                deep: true
+            },
+            chatHistory: {
+                handler() {
+                    this.saveChatHistory();
+                },
+                deep: true
+            }
+        },
+        methods: {
+            loadFromStorage() {
+                // 加载系统提示词
+                const savedPrompt = localStorage.getItem('mcp_system_prompt');
+                if (savedPrompt) {
+                    this.systemPrompt = savedPrompt;
+                }
+
+                // 加载聊天记录
+                const savedMessages = localStorage.getItem('mcp_messages');
+                const savedHistory = localStorage.getItem('mcp_chat_history');
+                if (savedMessages) {
+                    try {
+                        this.messages = JSON.parse(savedMessages);
+                    } catch (e) {
+                        console.error('Failed to load messages:', e);
+                    }
+                }
+                if (savedHistory) {
+                    try {
+                        this.chatHistory = JSON.parse(savedHistory);
+                    } catch (e) {
+                        console.error('Failed to load chat history:', e);
+                    }
+                }
+            },
+            saveMessagesToStorage() {
+                try {
+                    localStorage.setItem('mcp_messages', JSON.stringify(this.messages));
+                } catch (e) {
+                    console.error('Failed to save messages:', e);
+                }
+            },
+            saveChatHistory() {
+                try {
+                    localStorage.setItem('mcp_chat_history', JSON.stringify(this.chatHistory));
+                } catch (e) {
+                    console.error('Failed to save chat history:', e);
+                }
+            },
+            async checkConnection() {
+                try {
+                    const res = await fetch(`${this.API_BASE}/health`);
+                    this.connected = res.ok;
+                } catch {
+                    this.connected = false;
+                }
+            },
+            async refreshServices() {
+                try {
+                    const res = await fetch(`${this.API_BASE}/servers`);
+                    const data = await res.json();
+                    this.services = data.servers || [];
+                } catch (err) {
+                    console.error('刷新失败:', err);
+                }
+            },
+            toggleService(serviceId) {
+                if (this.expandedServices.has(serviceId)) {
+                    this.expandedServices.delete(serviceId);
+                } else {
+                    this.expandedServices.add(serviceId);
+                }
+            },
+            toggleServiceTools(serviceId) {
+                // 查找该服务
+                const service = this.services.find(s => s.id === serviceId);
+                if (!service || !service.tools) return;
+                
+                // 检查该服务是否已全选
+                const isFullySelected = this.isServiceFullySelected(serviceId);
+                
+                // 如果已全选，则取消所有工具；否则选择所有工具
+                service.tools.forEach(tool => {
+                    const toolKey = serviceId + ':' + tool.name;
+                    if (isFullySelected) {
+                        this.selectedTools.delete(toolKey);
+                    } else {
+                        this.selectedTools.add(toolKey);
+                    }
+                });
+                
+                // 更新数组
+                this.updateSelectedToolsArray();
+            },
+            isServiceFullySelected(serviceId) {
+                // 查找该服务
+                const service = this.services.find(s => s.id === serviceId);
+                if (!service || !service.tools || service.tools.length === 0) return false;
+                
+                // 检查是否所有工具都被选中
+                return service.tools.every(tool => {
+                    return this.selectedTools.has(serviceId + ':' + tool.name);
+                });
+            },
+            expandAll() {
+                this.services.forEach(s => this.expandedServices.add(s.id));
+            },
+            selectAllTools() {
+                this.services.forEach(service => {
+                    if (service.status === 'active' && service.tools) {
+                        service.tools.forEach(tool => {
+                            this.selectedTools.add(`${service.id}:${tool.name}`);
+                        });
+                    }
+                });
+                this.updateSelectedToolsArray();
+            },
+            toggleTool(serviceId, toolName) {
+                const key = `${serviceId}:${toolName}`;
+                if (this.selectedTools.has(key)) {
+                    this.selectedTools.delete(key);
+                } else {
+                    this.selectedTools.add(key);
+                }
+                this.updateSelectedToolsArray();
+            },
+            updateSelectedToolsArray() {
+                this.selectedToolsArray = Array.from(this.selectedTools);
+            },
+            removeTool(toolId) {
+                this.selectedTools.delete(toolId);
+                this.updateSelectedToolsArray();
+            },
+            clearSelectedTools() {
+                this.selectedTools.clear();
+                this.updateSelectedToolsArray();
+            },
+            async importConfig() {
+                try {
+                    const config = JSON.parse(this.configInput);
+                    this.configMessage = '正在导入...';
+                    this.configMessageClass = 'bg-blue-50 text-blue-700 border border-blue-200';
+
+                    const res = await fetch(`${this.API_BASE}/config/import`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(config)
+                    });
+
+                    const result = await res.json();
+                    this.configMessage = `✅ 成功: ${result.imported} 个 ${result.skipped ? `| ⚠️ 跳过: ${result.skipped} 个` : ''} ${result.failed ? `| ❌ 失败: ${result.failed} 个` : ''}`;
+                    this.configMessageClass = 'bg-green-50 text-green-700 border border-green-200';
+                    
+                    await this.refreshServices();
+                    setTimeout(() => this.activeTab = 'tools', 1500);
+                } catch (err) {
+                    this.configMessage = `❌ ${err.message}`;
+                    this.configMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                }
+            },
+            async registerSingle() {
+                if (!this.singleName || !this.singleUrl) {
+                    this.configMessage = '请填写完整信息';
+                    this.configMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`${this.API_BASE}/register`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            name: this.singleName, 
+                            endpoint: this.singleUrl 
+                        })
+                    });
+
+                    const result = await res.json();
+                    
+                    if (result.error) {
+                        this.configMessage = `❌ ${result.error}`;
+                        this.configMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                    } else {
+                        this.configMessage = '✅ 注册成功';
+                        this.configMessageClass = 'bg-green-50 text-green-700 border border-green-200';
+                        this.singleName = '';
+                        this.singleUrl = '';
+                        await this.refreshServices();
+                        setTimeout(() => this.activeTab = 'tools', 1500);
+                    }
+                } catch (err) {
+                    this.configMessage = `❌ ${err.message}`;
+                    this.configMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                }
+            },
+            async deleteService(serviceId, serviceName) {
+                if (!confirm(`确定要删除服务"${serviceName}"吗？\n\n删除后该服务的所有工具将不可用。`)) {
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`${this.API_BASE}/servers/${serviceId}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (res.ok) {
+                        const result = await res.json();
+                        console.log('删除成功:', result);
+                        
+                        // 从已选工具中移除该服务的所有工具
+                        const toolsToRemove = Array.from(this.selectedTools).filter(tool => 
+                            tool.startsWith(serviceId + ':')
+                        );
+                        toolsToRemove.forEach(tool => this.selectedTools.delete(tool));
+                        this.updateSelectedToolsArray();
+                        
+                        // 刷新服务列表
+                        await this.refreshServices();
+                        
+                        // 显示成功消息
+                        this.configMessage = `✅ 已删除服务: ${serviceName}`;
+                        this.configMessageClass = 'bg-green-50 text-green-700 border border-green-200';
+                        setTimeout(() => {
+                            this.configMessage = '';
+                        }, 3000);
+                    } else {
+                        const error = await res.json();
+                        this.configMessage = `❌ 删除失败: ${error.detail || '未知错误'}`;
+                        this.configMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                    }
+                } catch (err) {
+                    console.error('删除失败:', err);
+                    this.configMessage = `❌ 删除失败: ${err.message}`;
+                    this.configMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                }
+            },
+            setPrompt(type) {
+                const prompts = {
+                    assistant: '你是一个专业的技术助手，擅长使用各种工具帮助用户解决问题。',
+                    expert: '你是一个资深专家，对技术有深入理解。请提供详细、专业的分析。'
+                };
+                this.systemPrompt = prompts[type] || '';
+            },
+            newChat() {
+                if (this.messages.length > 0 && !confirm('确定开始新对话？当前对话将被清空。')) return;
+                this.messages = [];
+                this.chatHistory = [];
+                localStorage.removeItem('mcp_messages');
+                localStorage.removeItem('mcp_chat_history');
+                this.addMessage('system', '新对话已开始');
+            },
+            addMessage(role, content, typing = false) {
+                if (this.currentAssistantMessage && typing) {
+                    this.currentAssistantMessage.content += content;
+                } else {
+                    const msg = { role, content, typing };
+                    this.messages.push(msg);
+                    if (role === 'assistant' && typing) {
+                        this.currentAssistantMessage = msg;
+                    }
+                    this.$nextTick(() => {
+                        const container = this.$refs.messagesContainer;
+                        container.scrollTop = container.scrollHeight;
+                    });
+                }
+            },
+            renderMarkdown(content) {
+                if (!content) return '';
+                
+                // 渲染 markdown（会自动应用语法高亮）
+                let html = marked.parse(content);
+                
+                // 为代码块添加头部和复制按钮
+                // 匹配 <pre><code class="language-xxx"> 或 <pre><code>
+                html = html.replace(/<pre><code(?:\s+class="(?:hljs\s+)?language-(\w+)")?>/g, (match, lang) => {
+                    const language = lang || 'plaintext';
+                    const displayLang = this.getLanguageDisplay(language);
+                    return `<div class="code-block-wrapper">
+                        <div class="code-block-header">
+                            <span class="code-language">${displayLang}</span>
+                            <button class="code-copy-btn" data-code-copy>复制代码</button>
+                        </div>
+                        <pre><code class="hljs language-${language}">`;
+                });
+                
+                html = html.replace(/<\/code><\/pre>/g, '</code></pre></div>');
+                
+                return html;
+            },
+            getLanguageDisplay(lang) {
+                const langMap = {
+                    'javascript': 'JavaScript',
+                    'js': 'JavaScript',
+                    'typescript': 'TypeScript',
+                    'ts': 'TypeScript',
+                    'python': 'Python',
+                    'py': 'Python',
+                    'java': 'Java',
+                    'cpp': 'C++',
+                    'c': 'C',
+                    'bash': 'Bash',
+                    'sh': 'Shell',
+                    'sql': 'SQL',
+                    'json': 'JSON',
+                    'yaml': 'YAML',
+                    'yml': 'YAML',
+                    'markdown': 'Markdown',
+                    'md': 'Markdown',
+                    'html': 'HTML',
+                    'css': 'CSS',
+                    'text': '纯文本',
+                    'plaintext': '纯文本'
+                };
+                return langMap[lang.toLowerCase()] || lang.toUpperCase();
+            },
+            handleCodeCopy(event) {
+                const target = event.target;
+                if (target.hasAttribute('data-code-copy')) {
+                    const wrapper = target.closest('.code-block-wrapper');
+                    const code = wrapper.querySelector('code');
+                    if (code) {
+                        const text = code.textContent;
+                        this.copyToClipboard(text, target);
+                    }
+                }
+            },
+            async copyToClipboard(text, button) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    const originalText = button.textContent;
+                    button.textContent = '✓ 已复制';
+                    button.style.background = '#10b981';
+                    setTimeout(() => {
+                        button.textContent = originalText;
+                        button.style.background = '';
+                    }, 1500);
+                } catch (err) {
+                    console.error('复制失败:', err);
+                    button.textContent = '✗ 失败';
+                    button.style.background = '#ef4444';
+                    setTimeout(() => {
+                        button.textContent = '复制代码';
+                        button.style.background = '';
+                    }, 1500);
+                }
+            },
+            async copyMessage(content) {
+                try {
+                    await navigator.clipboard.writeText(content);
+                    // 简单的视觉反馈
+                    const btn = event.target.closest('button');
+                    const originalHTML = btn.innerHTML;
+                    btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>';
+                    setTimeout(() => {
+                        btn.innerHTML = originalHTML;
+                    }, 1000);
+                } catch (err) {
+                    console.error('复制失败:', err);
+                }
+            },
+            focusInput() {
+                this.$nextTick(() => {
+                    this.$refs.messageInput?.focus();
+                });
+            },
+            cancelMessage() {
+                if (this.abortController) {
+                    console.log('取消 AI 回复...');
+                    this.abortController.abort();
+                }
+            },
+            async sendMessage() {
+                if (!this.inputMessage.trim() || this.isSending) return;
+
+                const userMessage = this.inputMessage.trim();
+                this.chatHistory.push({ role: 'user', content: userMessage });
+                this.addMessage('user', userMessage);
+                this.inputMessage = '';
+                this.isSending = true;
+
+                // 创建 AbortController 用于取消请求
+                this.abortController = new AbortController();
+
+                // 发送后聚焦输入框
+                this.focusInput();
+
+                try {
+                    this.addMessage('assistant', '', true);
+
+                    const requestBody = {
+                        model: this.selectedModel || this.activeLLM?.model || 'qwen-max',
+                        messages: this.chatHistory,
+                        use_tools: this.selectedToolsArray.length > 0,  // 有工具时才启用
+                        tool_ids: this.selectedToolsArray.length > 0 ? this.selectedToolsArray : null,
+                        system_prompt: this.systemPrompt || undefined
+                    };
+                    
+                    console.log('发送请求:', requestBody);
+
+                    const res = await fetch(`${this.API_BASE}/chat/stream`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(requestBody),
+                        signal: this.abortController.signal
+                    });
+
+                    // 检查响应状态
+                    if (!res.ok) {
+                        const errorText = await res.text();
+                        console.error('API Error:', res.status, errorText);
+                        throw new Error(`API 错误 (${res.status}): ${errorText}`);
+                    }
+
+                    const reader = res.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = '';
+                    let fullContent = '';
+
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop();
+
+                        for (const line of lines) {
+                            if (line.startsWith('data: ')) {
+                                try {
+                                    const data = JSON.parse(line.slice(6));
+
+                                    if (data.type === 'content') {
+                                        this.addMessage('assistant', data.content, true);
+                                        fullContent += data.content;
+                                    }
+                                    else if (data.type === 'tool_start') {
+                                        this.currentAssistantMessage.typing = false;
+                                        this.currentAssistantMessage = null;
+                                        this.addMessage('tool', `🔧 调用: ${data.tools.join(', ')}`);
+                                    }
+                                    else if (data.type === 'tool_result') {
+                                        this.addMessage('tool', '✅ 完成');
+                                        this.addMessage('assistant', '', true);
+                                    }
+                                    else if (data.type === 'done') {
+                                        if (this.currentAssistantMessage) {
+                                            this.currentAssistantMessage.typing = false;
+                                        }
+                                        this.currentAssistantMessage = null;
+                                        this.chatHistory.push({ role: 'assistant', content: fullContent });
+                                    }
+                                    else if (data.type === 'error') {
+                                        if (this.currentAssistantMessage) {
+                                            this.currentAssistantMessage.typing = false;
+                                        }
+                                        this.addMessage('system', `❌ ${data.error}`);
+                                    }
+                                } catch (e) {
+                                    console.error('解析错误:', e);
+                                }
+                            }
+                        }
+                    }
+
+                } catch (err) {
+                    if (err.name === 'AbortError') {
+                        console.log('请求已取消');
+                        this.addMessage('system', '⚠️ 已取消回复');
+                    } else {
+                        console.error('发送失败:', err);
+                        this.addMessage('system', `❌ 发送失败: ${err.message}`);
+                    }
+                } finally {
+                    this.isSending = false;
+                    this.currentAssistantMessage = null;
+                    this.abortController = null;
+                    // 完成后再次聚焦
+                    this.focusInput();
+                }
+            },
+
+            // ============ LLM 配置管理方法 ============
+            
+            async loadLLMConfigs() {
+                try {
+                    const res = await fetch(`${this.API_BASE}/llm/configs`);
+                    const data = await res.json();
+                    this.llmConfigs = data.configs || [];
+                    this.activeLLM = this.llmConfigs.find(c => c.is_active);
+                } catch (err) {
+                    console.error('加载 LLM 配置失败:', err);
+                }
+            },
+
+            showAddLLMForm() {
+                this.showLLMForm = true;
+                this.editingLLM = null;
+                this.llmForm = {
+                    name: '',
+                    provider: 'openai',
+                    model: '',
+                    api_key: '',
+                    base_url: '',
+                    temperature: 0.7,
+                    max_tokens: null
+                };
+                this.llmMessage = '';
+                // 自动聚焦到名称输入框
+                this.$nextTick(() => {
+                    if (this.$refs.nameInput) {
+                        this.$refs.nameInput.focus();
+                    }
+                });
+            },
+
+            cancelLLMForm() {
+                this.showLLMForm = false;
+                this.editingLLM = null;
+                this.llmMessage = '';
+            },
+
+            editLLM(config) {
+                this.showLLMForm = true;
+                this.editingLLM = config.id;
+                this.llmForm = {
+                    name: config.name,
+                    provider: config.provider,
+                    model: config.model,
+                    api_key: '',
+                    base_url: config.base_url || '',
+                    temperature: config.temperature,
+                    max_tokens: config.max_tokens
+                };
+                this.llmMessage = '⚠️ 注意：需要重新输入 API Key';
+                this.llmMessageClass = 'bg-yellow-50 text-yellow-700 border border-yellow-200';
+                // 滚动到表单
+                this.$nextTick(() => {
+                    const form = document.querySelector('.border-cyan-500');
+                    if (form) {
+                        form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                });
+            },
+
+            async saveLLMConfig() {
+                if (!this.canSave) {
+                    this.llmMessage = '❌ 请填写完整信息';
+                    this.llmMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                    return;
+                }
+
+                try {
+                    // 自动生成 ID（从名称）
+                    const configId = this.editingLLM || this.generateId(this.llmForm.name);
+                    
+                    let url, method;
+                    if (this.editingLLM) {
+                        url = `${this.API_BASE}/llm/configs/${this.editingLLM}`;
+                        method = 'PUT';
+                    } else {
+                        url = `${this.API_BASE}/llm/configs`;
+                        method = 'POST';
+                    }
+
+                    const res = await fetch(url, {
+                        method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            id: configId,
+                            ...this.llmForm,
+                            is_active: false
+                        })
+                    });
+
+                    if (res.ok) {
+                        await this.loadLLMConfigs();
+                        this.showToast('success', '保存成功', `配置"${this.llmForm.name}"已保存`);
+                        this.cancelLLMForm();
+                    } else {
+                        const error = await res.json();
+                        this.llmMessage = `❌ ${error.detail || '保存失败'}`;
+                        this.llmMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                    }
+                } catch (err) {
+                    this.llmMessage = `❌ ${err.message}`;
+                    this.llmMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                }
+            },
+
+            generateId(name) {
+                // 从名称生成ID：移除特殊字符，转小写，用下划线连接
+                const id = name.toLowerCase()
+                    .replace(/[^\w\s-]/g, '')  // 移除特殊字符
+                    .replace(/[\s-]+/g, '_')    // 空格和横线转下划线
+                    .replace(/^_+|_+$/g, '');   // 移除首尾下划线
+                
+                // 添加时间戳避免重复
+                return `${id}_${Date.now().toString(36)}`;
+            },
+
+            async testLLMConfig() {
+                if (!this.llmForm.api_key) {
+                    this.llmMessage = '❌ 请输入 API Key';
+                    this.llmMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                    return;
+                }
+
+                this.testingLLM = true;
+                this.llmMessage = '⏳ 测试连接中...';
+                this.llmMessageClass = 'bg-blue-50 text-blue-700 border border-blue-200';
+
+                try {
+                    const res = await fetch(`${this.API_BASE}/llm/configs/test`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            id: 'test',
+                            ...this.llmForm
+                        })
+                    });
+
+                    const result = await res.json();
+                    if (result.success) {
+                        const modelsInfo = result.models ? ` 检测到 ${result.models.length} 个模型` : '';
+                        this.llmMessage = `✅ 连接成功！${modelsInfo}`;
+                        this.llmMessageClass = 'bg-green-50 text-green-700 border border-green-200';
+                        this.showToast('success', '测试成功', `连接正常${modelsInfo}`);
+                    } else {
+                        this.llmMessage = `❌ 连接失败: ${result.error}`;
+                        this.llmMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                    }
+                } catch (err) {
+                    this.llmMessage = `❌ 测试失败: ${err.message}`;
+                    this.llmMessageClass = 'bg-red-50 text-red-700 border border-red-200';
+                } finally {
+                    this.testingLLM = false;
+                }
+            },
+
+            async activateLLM(configId) {
+                try {
+                    const config = this.llmConfigs.find(c => c.id === configId);
+                    const res = await fetch(`${this.API_BASE}/llm/configs/${configId}/activate`, {
+                        method: 'POST'
+                    });
+
+                    if (res.ok) {
+                        await this.loadLLMConfigs();
+                        this.showToast('success', '已激活', `"${config.name}"现在是活动模型`);
+                    } else {
+                        this.showToast('error', '激活失败', '请检查配置是否正确');
+                    }
+                } catch (err) {
+                    this.showToast('error', '激活失败', err.message);
+                }
+            },
+
+            async deleteLLM(configId, configName) {
+                if (!confirm(`确定要删除配置"${configName}"吗？\n\n删除后无法恢复。`)) {
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`${this.API_BASE}/llm/configs/${configId}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (res.ok) {
+                        await this.loadLLMConfigs();
+                        this.showToast('success', '已删除', `配置"${configName}"已删除`);
+                    } else {
+                        this.showToast('error', '删除失败', '请稍后重试');
+                    }
+                } catch (err) {
+                    this.showToast('error', '删除失败', err.message);
+                }
+            },
+
+            onProviderChange() {
+                // 厂商改变时，清空模型和 base_url，给用户重新选择
+                this.llmForm.model = '';
+                this.llmForm.base_url = '';
+            },
+
+            showToast(type, title, message) {
+                const types = {
+                    'success': {
+                        class: 'bg-green-500 text-white',
+                        icon: '✅'
+                    },
+                    'error': {
+                        class: 'bg-red-500 text-white',
+                        icon: '❌'
+                    },
+                    'warning': {
+                        class: 'bg-yellow-500 text-white',
+                        icon: '⚠️'
+                    },
+                    'info': {
+                        class: 'bg-blue-500 text-white',
+                        icon: 'ℹ️'
+                    }
+                };
+
+                const config = types[type] || types['info'];
+                this.toastMessage = message;
+                this.toastTitle = title;
+                this.toastClass = config.class;
+                this.toastIcon = config.icon;
+
+                // 清除之前的定时器
+                if (this.toastTimer) {
+                    clearTimeout(this.toastTimer);
+                }
+
+                // 3秒后自动隐藏
+                this.toastTimer = setTimeout(() => {
+                    this.hideToast();
+                }, 3000);
+            },
+
+            hideToast() {
+                this.toastMessage = '';
+                if (this.toastTimer) {
+                    clearTimeout(this.toastTimer);
+                    this.toastTimer = null;
+                }
+            },
+
+            async testConfigFromList(config) {
+                // 从配置列表测试某个配置
+                this.showToast('info', '测试中', `正在测试"${config.name}"...`);
+
+                try {
+                    const testRes = await fetch(`${this.API_BASE}/llm/configs/${config.id}/test`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+
+                    const result = await testRes.json();
+                    if (result.success) {
+                        const modelsInfo = result.models ? ` (检测到 ${result.models.length} 个模型)` : '';
+                        this.showToast('success', '测试成功', `"${config.name}"连接正常${modelsInfo}`);
+                    } else {
+                        this.showToast('error', '测试失败', result.error || '连接失败');
+                    }
+                } catch (err) {
+                    this.showToast('error', '测试失败', err.message);
+                }
+            },
+
+            async loadAvailableModels() {
+                // 加载当前激活配置的可用模型列表
+                if (!this.activeLLM) {
+                    this.showToast('error', '错误', '请先配置并激活一个 LLM');
+                    return;
+                }
+
+                this.loadingModels = true;
+                try {
+                    const res = await fetch(`${this.API_BASE}/llm/configs/${this.activeLLM.id}/test`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+
+                    const result = await res.json();
+                    if (result.success && result.models && result.models.length > 0) {
+                        this.availableModels = result.models;
+                        // 保持当前选择，除非当前选择既不是配置的默认模型，也不在新列表中
+                        if (this.selectedModel !== this.activeLLM.model && 
+                            !result.models.includes(this.selectedModel)) {
+                            // 保持使用配置的默认模型
+                            this.selectedModel = this.activeLLM.model;
+                        }
+                        this.showToast('success', '模型列表已更新', `检测到 ${result.models.length} 个可用模型，始终保留 "${this.activeLLM.model}" (配置默认)`);
+                    } else if (result.success) {
+                        this.availableModels = [];
+                        this.selectedModel = this.activeLLM.model;
+                        this.showToast('info', '提示', '未检测到模型列表，使用配置的默认模型');
+                    } else {
+                        this.showToast('error', '获取失败', result.error || '无法获取模型列表');
+                    }
+                } catch (err) {
+                    this.showToast('error', '获取失败', err.message);
+                } finally {
+                    this.loadingModels = false;
+                }
+            },
+
+            onModelChange() {
+                // 模型切换时的提示
+                this.showToast('info', '模型已切换', `当前使用: ${this.selectedModel}`);
+            },
+
+            getProviderName(provider) {
+                const names = {
+                    'openai': 'OpenAI',
+                    'anthropic': 'Anthropic',
+                    'google': 'Google'
+                };
+                return names[provider] || provider;
+            },
+
+            getModelPlaceholder(provider) {
+                const placeholders = {
+                    'openai': 'gpt-5, gpt-4, qwen-max',
+                    'anthropic': 'claude-4.5, claude-4',
+                    'google': 'gemini-2.5-pro'
+                };
+                return placeholders[provider] || '';
+            },
+
+            getBaseURLPlaceholder(provider) {
+                const placeholders = {
+                    'openai': 'https://api.openai.com/v1',
+                    'anthropic': 'https://api.anthropic.com',
+                    'google': '留空使用默认'
+                };
+                return placeholders[provider] || '';
+            }
+        }
+    }).mount('#app');
+    </script>
+</body>
+</html>
